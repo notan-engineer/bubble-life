@@ -38,6 +38,8 @@
   #install.show { display: block; }
   #install b { font-weight: 800; }
   #install i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 18px; opacity: .8; }
+  #install button { display: block; margin: 8px 0 0; min-height: 36px; padding: 0 18px; border: 0; border-radius: 18px;
+    background: #fff8f0; color: #2A2550; font: inherit; font-weight: 800; }
 </style>
 </head>
 <body>
@@ -49,23 +51,37 @@
 <script>
 window.bubbleBeforeStart = () => {
   const standalone = navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
-  // iPhone browsers never offer to install a web app, so a note on the title screen says how. Touching the game
-  // hides it (it never stays over a float); tapping the note hides it for good. Android's Chrome offers to
-  // install by itself, so no note there.
   const hint = document.getElementById("install");
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  let seen = false;
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  let seen = false, touched = false, offer = null;
   try { seen = localStorage.getItem("bubble-install-note") === "1"; } catch (e) {}
-  if (hint && ios && !standalone && !seen) {
-    hint.innerHTML = "Keep Bubble Life as an app: tap <b>Share</b> (under <b>•••</b> on newer iPhones), then <b>Add to Home Screen</b>.<i>×</i>";
+  const forget = () => { seen = true; if (hint) hint.classList.remove("show"); try { localStorage.setItem("bubble-install-note", "1"); } catch (e) {} };
+  const show = () => {
+    if (!hint || standalone || seen || touched || !(ios || android)) return;
+    hint.innerHTML = ios ? "Keep Bubble Life as an app: tap <b>Share</b> (under <b>•••</b> on newer iPhones), then <b>Add to Home Screen</b>.<i>×</i>"
+      : offer ? "Keep Bubble Life as an app on your phone.<button type=\"button\">Install</button><i>×</i>"
+      : "Keep Bubble Life as an app: tap <b>⋮</b> in Chrome, then <b>Add to Home screen</b>.<i>×</i>";
     hint.classList.add("show");
-    hint.addEventListener("click", () => {          // the note itself: gone for good
-      hint.classList.remove("show");
-      try { localStorage.setItem("bubble-install-note", "1"); } catch (e) {}
+  };
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); offer = e; show(); });
+  window.addEventListener("appinstalled", forget);
+  if (hint) {
+    hint.addEventListener("click", e => {
+      if (offer && e.target.tagName === "BUTTON") {
+        const o = offer; offer = null;
+        hint.classList.remove("show");
+        o.prompt();
+        o.userChoice.then(c => { if (c.outcome === "accepted") forget(); }).catch(() => {});
+        return;
+      }
+      forget();
     });
-    const canvas = document.getElementById("unity-canvas");   // the first touch on the game: gone for this visit,
-    if (canvas) canvas.addEventListener("pointerdown", () => hint.classList.remove("show"), { once: true });   // so never over a float
+    const canvas = document.getElementById("unity-canvas");
+    if (canvas) canvas.addEventListener("pointerdown", () => { touched = true; hint.classList.remove("show"); }, { once: true });
   }
+  show();
   if (!("serviceWorker" in navigator)) return Promise.resolve();
   const sw = navigator.serviceWorker;
   const wait = new Promise(done => setTimeout(done, 4000));
@@ -73,7 +89,7 @@ window.bubbleBeforeStart = () => {
     if (reg.waiting && sw.controller) {
       sw.addEventListener("controllerchange", () => { if (!window.bubbleStarted) location.reload(); });
       reg.waiting.postMessage("take-over");
-      return new Promise(() => {});   // the page reloads into the new version (or the 4 s wait starts the game)
+      return new Promise(() => {});
     }
     if (sw.controller) return;
     return new Promise(done => sw.addEventListener("controllerchange", done, { once: true }));
@@ -103,7 +119,6 @@ window.bubbleBeforeStart = () => {
       .then(u => { window.unityInstance = u; load.classList.add("done"); canvas.focus(); })
       .catch(e => { msg.textContent = "This browser could not start the game: " + e; });
   };
-  // The installable web app first lets its offline helper take charge, so the game files it loads are kept.
   (window.bubbleBeforeStart ? window.bubbleBeforeStart() : Promise.resolve()).then(start, start);
   canvas.addEventListener("pointerdown", () => canvas.focus());
 }
