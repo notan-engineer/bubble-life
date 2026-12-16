@@ -1,4 +1,4 @@
-const VERSION = "80f503ccebae";
+const VERSION = "ea5fcccbf9ad";
 const CACHE = "bubble-life-" + VERSION;
 const SCOPE = self.registration.scope;
 const SHELL = ["./", "Build/WebGL.loader.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
