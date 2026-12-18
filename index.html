@@ -49,44 +49,164 @@
 <meta name="apple-mobile-web-app-title" content="Bubble Life">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-  #install { display: none; position: absolute; z-index: 5; top: calc(env(safe-area-inset-top) + 10px); left: 62px; right: 10px;
-    margin: 0 0 0 auto; max-width: 330px; box-sizing: border-box; padding: 10px 34px 10px 14px; border-radius: 16px;
-    background: rgba(42, 37, 80, .82); color: #fff8f0; font-size: 14px; line-height: 1.4; box-shadow: 0 6px 20px rgba(30, 25, 60, .25); }
-  #install.show { display: block; }
-  #install b { font-weight: 800; }
-  #install i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 18px; opacity: .8; }
-  #install button { display: block; margin: 8px 0 0; min-height: 36px; padding: 0 18px; border: 0; border-radius: 18px;
-    background: #fff8f0; color: #2A2550; font: inherit; font-weight: 800; }
+  @font-face { font-family: "Bubble Nunito"; src: url("fonts/Nunito-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+  @font-face { font-family: "Bubble Nunito"; src: url("fonts/Nunito-ExtraBold.ttf") format("truetype"); font-weight: 800; font-display: swap; }
+  #install { display: none; position: absolute; z-index: 5; top: 36%; left: 10px; right: 10px; transform: translateY(-50%);
+    max-width: 380px; margin: 0 auto; box-sizing: border-box; padding: 8px 8px 8px 10px; border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, .85); background: rgba(255, 251, 246, .92);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+    box-shadow: 0 10px 28px rgba(30, 25, 60, .22); color: #2A2550; font: 600 13.5px/1.3 "Bubble Nunito", "Nunito", system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent; }
+  #install.show { display: grid; grid-template-columns: 36px 1fr auto; grid-template-areas: "ico t t" "ico d acts"; column-gap: 10px;
+    animation: note-in .45s cubic-bezier(.2, .9, .3, 1.1) both; }
+  @keyframes note-in { from { opacity: 0; translate: 0 10px; } }
+  #install .note-ico { grid-area: ico; width: 36px; height: 36px; margin-top: 3px; user-select: none; -webkit-user-drag: none; }
+  #install p { margin: 0; }
+  #install .note-t { grid-area: t; padding-top: 2px; font-size: 15px; font-weight: 800; line-height: 1.3; color: #2A2550; }
+  #install .note-d { grid-area: d; margin-top: 1px; align-self: start; color: #4A4472; }
+  #install b { font-weight: 800; color: #2A2550; }
+  #install .note-share { width: 14px; height: 14px; margin: 0 1px; vertical-align: -2px; color: #4B3F8E; }
+  #install .note-acts { grid-area: acts; align-self: center; display: flex; gap: 2px; margin-left: 4px; }
+  #install button { min-width: 44px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; font: inherit; font-size: 15px;
+    font-weight: 800; cursor: pointer; }
+  #install .note-later { background: rgba(74, 63, 142, .08); color: #4A4472; }
+  #install.offer .note-later { padding: 0 12px; background: none; }
+  #install .note-later:active { background: rgba(74, 63, 142, .16); }
+  #install .note-go { background: #4B3F8E; color: #FFF8F0;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, .16), inset 0 -3px 0 rgba(26, 20, 64, .28), 0 6px 14px rgba(75, 63, 142, .3); }
+  #install .note-go:active { background: #3D3277; }
+  #install :focus-visible { outline: 3px solid #4B3F8E; outline-offset: 2px; }
+  @media (max-height: 700px) { #install { top: 34.5%; } }
+  @media (prefers-reduced-motion: reduce) { #install.show { animation: note-fade .3s both; } }
+  @keyframes note-fade { from { opacity: 0; } }
+</style>
+<style>
+  #apk { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0;
+    box-sizing: border-box; padding: max(64px, calc(env(safe-area-inset-top) + 56px)) 16px max(16px, env(safe-area-inset-bottom));
+    overflow-y: auto; background: rgba(42, 37, 80, .45); color: #2A2550; opacity: 0; transition: opacity .3s ease;
+    font: 600 16px/1.45 "Bubble Nunito", "Nunito", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  #apk[open] { display: flex; }
+  #apk.in { opacity: 1; }
+  #apk::backdrop { background: transparent; }
+  .apk-card { position: relative; width: 100%; max-width: 360px; margin: auto; box-sizing: border-box; padding: 58px 22px 14px;
+    border-radius: 28px; background: #FFFBF6; box-shadow: 0 24px 60px rgba(30, 25, 60, .35), inset 0 1px 0 #fff;
+    text-align: center; transform: translateY(36px) scale(.96); transition: transform .5s cubic-bezier(.2, .9, .3, 1.12); }
+  #apk.in .apk-card { transform: none; }
+  .apk-bubble { position: absolute; left: 50%; top: -50px; width: 104px; height: 104px; margin-left: -52px;
+    pointer-events: none; user-select: none; animation: apk-bob 4s ease-in-out infinite; }
+  .apk-card.hop .apk-bubble { animation: apk-hop .7s cubic-bezier(.3, 1.4, .5, 1), apk-bob 4s ease-in-out .7s infinite; }
+  @keyframes apk-bob { 50% { transform: translateY(-7px) scale(1.03, .98); } }
+  @keyframes apk-hop { 40% { transform: translateY(-16px) scale(.97, 1.04); } 75% { transform: translateY(2px) scale(1.04, .97); } }
+  .apk-card section[hidden] { display: none; }
+  .apk-card.hop .apk-how { animation: apk-in .45s ease both; }
+  @keyframes apk-in { from { opacity: 0; transform: translateY(10px); } }
+  .apk-kicker { margin: 0 0 6px; font-size: 13px; font-weight: 800; letter-spacing: .02em; color: #8A4B12; }
+  #apk h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.2; font-weight: 800; color: #2A2550; outline: none; }
+  #apk p { margin: 0 0 18px; color: #4A4472; }
+  #apk b { font-weight: 800; color: #2A2550; }
+  .apk-get, .apk-done { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 56px;
+    box-sizing: border-box; padding: 0 20px; border: 0; border-radius: 28px; background: #4B3F8E; color: #FFF8F0;
+    font: inherit; font-size: 18px; font-weight: 800; text-decoration: none; cursor: pointer;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, .16), inset 0 -3px 0 rgba(26, 20, 64, .28), 0 8px 18px rgba(75, 63, 142, .32); }
+  .apk-get:active, .apk-done:active { background: #3D3277; transform: translateY(1px); }
+  .apk-ico { width: 28px; height: 28px; flex: none; margin-left: -5px; }
+  svg.apk-ico { width: 20px; height: 20px; margin-left: 0; }
+  #apk .apk-note { margin: 10px 0 2px; font-size: 14px; color: #5A5482; }
+  .apk-later { display: block; margin: 2px auto 0; min-width: 120px; height: 44px; padding: 0 20px; border: 0; border-radius: 22px;
+    background: none; color: #4A4472; font: inherit; font-weight: 800; cursor: pointer; }
+  .apk-later:active, .apk-x:active { background: rgba(74, 63, 142, .15); }
+  .apk-x { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px;
+    background: none; color: #5A5482; cursor: pointer; }
+  .apk-x svg { display: block; margin: auto; }
+  .apk-how ol { margin: 0 0 14px; padding: 0; list-style: none; counter-reset: step; text-align: left; }
+  .apk-how li { position: relative; margin: 0 0 12px; padding-left: 40px; font-size: 15px; color: #4A4472; counter-increment: step; }
+  .apk-how li::before { content: counter(step); position: absolute; left: 0; top: -1px; width: 28px; height: 28px; border-radius: 14px;
+    background: #ECE6FA; color: #2A2550; font-weight: 800; font-size: 15px; line-height: 28px; text-align: center; }
+  #apk .apk-how .apk-note { margin: 0 0 16px; text-align: left; }
+  .apk-again { display: inline-block; margin-top: 4px; min-height: 44px; padding: 0 12px; line-height: 44px; font-size: 14px;
+    font-weight: 800; color: #4B3F8E; }
+  #apk :focus-visible { outline: 3px solid #4B3F8E; outline-offset: 3px; }
+  #apk h2:focus-visible { outline: none; }
+  @media (max-height: 700px) {
+    #apk { padding-top: max(52px, calc(env(safe-area-inset-top) + 46px)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+    .apk-card { padding: 50px 20px 10px; }
+    .apk-bubble { top: -42px; width: 88px; height: 88px; margin-left: -44px; }
+    #apk h2 { font-size: 24px; margin-bottom: 8px; }
+    #apk p { margin-bottom: 14px; }
+    .apk-how li { margin-bottom: 9px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .apk-card, #apk.in .apk-card { transform: none; transition: none; }
+    .apk-bubble, .apk-card.hop .apk-bubble, .apk-card.hop .apk-how { animation: none; }
+    .apk-get:active, .apk-done:active { transform: none; }
+  }
 </style>
 </head>
 <body>
 <div id="stage">
-  <div id="install" role="note"></div>
+  <div id="install" role="region" aria-label="Keep Bubble Life on your phone" aria-live="polite"></div>
   <canvas id="unity-canvas" tabindex="-1"></canvas>
   <div id="load"><div class="orb"><img src="loading_bubble.webp" alt="" width="120" height="120" draggable="false" onload="this.parentNode.classList.add('pic')"></div><h1>Bubble Life</h1><div class="bar"><i id="fill"></i></div><div id="msg">Filling the sky…</div></div>
 </div>
+<dialog id="apk" aria-labelledby="apk-t1" aria-describedby="apk-d1">
+  <div class="apk-card">
+    <img class="apk-bubble" src="loading_bubble.webp" alt="" width="104" height="104" draggable="false">
+    <section class="apk-offer">
+      <p class="apk-kicker">For family, friends and early testers</p>
+      <h2 id="apk-t1" tabindex="-1" autofocus>Hello, early bird</h2>
+      <p id="apk-d1">You're one of the very first to try Bubble Life. Thank you for being here! On Android, the app itself is yours, straight from here, before it's even in the store.</p>
+      <a class="apk-get" href="https://github.com/notan-engineer/bubble-life/releases/latest/download/BubbleLife.apk" download="BubbleLife.apk"><img class="apk-ico" src="download_night.png" alt="" width="28" height="28" draggable="false"><span>Get the Android app</span></a>
+      <p class="apk-note" aria-live="polite">About 65 MB, so Wi-Fi is kindest.</p>
+      <button type="button" class="apk-later">Try the web version instead</button>
+    </section>
+    <section class="apk-how" hidden>
+      <h2 id="apk-t2" tabindex="-1">On its way!</h2>
+      <p id="apk-d2">Three small steps while it downloads:</p>
+      <ol>
+        <li>Chrome may warn that the file could be harmful. It says that about every app from outside the store, so tap <b>Download anyway</b>.</li>
+        <li>When it's done, open your <b>Files</b> app, go to <b>Downloads</b> and tap <b>BubbleLife.apk</b>.</li>
+        <li>Android asks once to allow apps from this source. Turn it on, come back and tap <b>Install</b>.</li>
+      </ol>
+      <p class="apk-note" aria-live="polite">If Play Protect asks about it, you can install it anyway. We're simply not in the store yet.</p>
+      <button type="button" class="apk-done">Done</button>
+      <a class="apk-again" href="https://github.com/notan-engineer/bubble-life/releases/latest/download/BubbleLife.apk" download="BubbleLife.apk">Didn't start? Download again</a>
+    </section>
+    <button type="button" class="apk-x" aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  </div>
+</dialog>
 <script>
+window.bubbleApk = {"v": "26121821", "url": "https://github.com/notan-engineer/bubble-life/releases/latest/download/BubbleLife.apk", "mb": 65};
 window.bubbleBeforeStart = () => {
   const standalone = navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
   const hint = document.getElementById("install");
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const android = /Android/.test(ua);
-  let seen = false, touched = false, offer = null;
-  try { seen = localStorage.getItem("bubble-install-note") === "1"; } catch (e) {}
+  const apk = window.bubbleApk, box = document.getElementById("apk");
+  let seen = false, touched = false, offer = null, closedFor = null;
+  try { seen = localStorage.getItem("bubble-install-note") === "1"; closedFor = localStorage.getItem("bubble-apk-offer"); } catch (e) {}
+  let held = !!(apk && box && box.showModal && android && !standalone && closedFor !== apk.v);
+  const SHARE = '<svg class="note-share" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8.5M5.2 4.2 8 1.5l2.8 2.7M5.6 6.6H4.3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h7.4a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1h-1.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const forget = () => { seen = true; if (hint) hint.classList.remove("show"); try { localStorage.setItem("bubble-install-note", "1"); } catch (e) {} };
   const show = () => {
-    if (!hint || standalone || seen || touched || !(ios || android)) return;
-    hint.innerHTML = ios ? "Keep Bubble Life as an app: tap <b>Share</b> (under <b>•••</b> on newer iPhones), then <b>Add to Home Screen</b>.<i>×</i>"
-      : offer ? "Keep Bubble Life as an app on your phone.<button type=\"button\">Install</button><i>×</i>"
-      : "Keep Bubble Life as an app: tap <b>⋮</b> in Chrome, then <b>Add to Home screen</b>.<i>×</i>";
+    if (!hint || held || !window.unityInstance || standalone || seen || touched || !(ios || android)) return;
+    const how = ios ? 'Tap <b>Share</b>' + SHARE + ' (under <b>•••</b> on newer iPhones), then <b>Add to Home Screen</b>.'
+      : offer ? "Full screen, and it works offline."
+      : "Tap <b>⋮</b> in Chrome, then <b>Add to Home screen</b>.";
+    hint.innerHTML = '<img class="note-ico" src="loading_bubble.webp" alt="" width="36" height="36" draggable="false">'
+      + '<p class="note-t">Keep Bubble Life on your phone</p><p class="note-d">' + how + '</p><div class="note-acts">'
+      + (offer && !ios ? '<button type="button" class="note-later">Not now</button><button type="button" class="note-go">Install</button>'
+        : '<button type="button" class="note-later">Got it</button>') + '</div>';
+    hint.classList.toggle("offer", !!offer && !ios);
     hint.classList.add("show");
   };
   window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); offer = e; show(); });
   window.addEventListener("appinstalled", forget);
   if (hint) {
     hint.addEventListener("click", e => {
-      if (offer && e.target.tagName === "BUTTON") {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (offer && b.classList.contains("note-go")) {
         const o = offer; offer = null;
         hint.classList.remove("show");
         o.prompt();
@@ -95,23 +215,92 @@ window.bubbleBeforeStart = () => {
       }
       forget();
     });
-    const canvas = document.getElementById("unity-canvas");
-    if (canvas) canvas.addEventListener("pointerdown", () => { touched = true; hint.classList.remove("show"); }, { once: true });
+    const load = document.getElementById("load");
+    const away = e => {
+      if (hint.contains(e.target) || (box && box.contains(e.target))) return;
+      touched = true; hint.classList.remove("show");
+    };
+    window.addEventListener("pointerdown", away, true);
+    window.addEventListener("keydown", away, true);
+    if (load) new MutationObserver((m, o) => {
+      if (load.classList.contains("done")) { o.disconnect(); setTimeout(show, 900); }
+    }).observe(load, { attributes: true, attributeFilter: ["class"] });
   }
+  const appWindow = () => new Promise(done => {
+    const card = box.querySelector(".apk-card"), how = box.querySelector(".apk-how");
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let got = false, ending = false;
+    const end = () => {
+      if (ending) return;
+      ending = true;
+      box.classList.remove("in");
+      setTimeout(() => box.close(), still ? 0 : 320);
+    };
+    box.addEventListener("close", () => {
+      try { localStorage.setItem("bubble-apk-offer", apk.v); } catch (e) {}
+      done(got);
+    }, { once: true });
+    box.addEventListener("cancel", e => { if (e.cancelable) { e.preventDefault(); end(); } });
+    box.addEventListener("keydown", e => {
+      if (e.key !== "Tab") return;
+      const f = [...box.querySelectorAll("a[href], button")].filter(n => !n.closest("[hidden]"));
+      const at = document.activeElement;
+      if (e.shiftKey && (at === f[0] || !f.includes(at))) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && at === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    });
+    box.addEventListener("click", e => {
+      const t = e.target.closest("a, button");
+      if (!t) return;
+      if (t.tagName !== "A") return end();
+      if (navigator.onLine === false) {
+        e.preventDefault();
+        t.closest("section").querySelector(".apk-note").textContent = "You're offline just now. Connect to Wi-Fi, then try again.";
+        return;
+      }
+      got = true;
+      if (!how.hidden) return;
+      setTimeout(() => {
+        box.querySelector(".apk-offer").hidden = true;
+        how.hidden = false;
+        box.setAttribute("aria-labelledby", "apk-t2");
+        box.setAttribute("aria-describedby", "apk-d2");
+        card.classList.add("hop");
+        how.querySelector("h2").focus();
+      }, 150);
+    });
+    box.showModal();
+    requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add("in")));
+  });
+  const opened = () => held && appWindow().then(got => { held = got; show(); }, () => {
+    held = false;
+    try { box.close(); } catch (e) {}
+    show();
+  });
   show();
-  if (!("serviceWorker" in navigator)) return Promise.resolve();
-  const sw = navigator.serviceWorker;
-  const wait = new Promise(done => setTimeout(done, 4000));
+  if (!("serviceWorker" in navigator)) return Promise.resolve().then(opened);
+  const sw = navigator.serviceWorker, t0 = Date.now();
+  let taking = false;
+  const wait = new Promise(done => setTimeout(done, 4000)).then(() => taking && new Promise(done => setTimeout(done, 3000)));
   const ready = sw.register("sw.js", { scope: "./" }).then(reg => {
-    if (reg.waiting && sw.controller) {
+    const takeOver = w => {
+      if (window.bubbleStarted || Date.now() - t0 > 3000) return;
+      taking = true;
       sw.addEventListener("controllerchange", () => { if (!window.bubbleStarted) location.reload(); });
-      reg.waiting.postMessage("take-over");
+      w.postMessage("take-over");
       return new Promise(() => {});
-    }
-    if (sw.controller) return;
+    };
+    if (reg.waiting && sw.controller) return takeOver(reg.waiting);
+    if (sw.controller) return (navigator.onLine === false ? Promise.resolve() : reg.update()).then(() => {
+      const w = reg.installing;
+      if (!w) return;
+      return new Promise(done => w.addEventListener("statechange", () => {
+        if (w.state === "installed") done(takeOver(w));
+        else if (w.state === "redundant") done();
+      }));
+    }, () => {});
     return new Promise(done => sw.addEventListener("controllerchange", done, { once: true }));
   }).catch(() => {});
-  return Promise.race([ready, wait]);
+  return Promise.race([ready, wait]).then(opened);
 };
 </script>
 <script src="Build/WebGL.loader.js"></script>
