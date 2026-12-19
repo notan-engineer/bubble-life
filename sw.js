@@ -1,4 +1,4 @@
-const VERSION = "25daa28567a5";
+const VERSION = "94a573d36cba";
 const CACHE = "bubble-life-" + VERSION;
 const SCOPE = self.registration.scope;
 const SHELL = ["./", "Build/WebGL.loader.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "favicon-32.png", "favicon-48.png", "icon-maskable-512.png", "loading_bubble.webp", "download_night.png", "fonts/Nunito-SemiBold.ttf", "fonts/Nunito-ExtraBold.ttf"];

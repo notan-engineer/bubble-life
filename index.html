@@ -61,6 +61,8 @@
   #install.show { display: grid; grid-template-columns: 36px 1fr auto; grid-template-areas: "ico t t" "ico d acts"; column-gap: 10px;
     animation: note-in .45s cubic-bezier(.2, .9, .3, 1.1) both; }
   @keyframes note-in { from { opacity: 0; translate: 0 -10px; } }
+  #install.under.show { animation-name: note-under; }
+  @keyframes note-under { from { opacity: 0; translate: 0 -4px; } }
   #install .note-ico { grid-area: ico; width: 36px; height: 36px; margin-top: 3px; user-select: none; -webkit-user-drag: none; }
   #install p { margin: 0; }
   #install .note-t { grid-area: t; padding-top: 2px; font-size: 15px; font-weight: 800; line-height: 1.3; color: #2A2550; }
@@ -73,11 +75,18 @@
   #install .note-later { background: rgba(74, 63, 142, .08); color: #4A4472; }
   #install.offer .note-later { padding: 0 12px; background: none; }
   #install .note-later:active { background: rgba(74, 63, 142, .16); }
-  #install .note-go { background: #4B3F8E; color: #FFF8F0;
+  #install .note-go, #install .note-how { background: #4B3F8E; color: #FFF8F0;
     box-shadow: inset 0 2px 0 rgba(255, 255, 255, .16), inset 0 -3px 0 rgba(26, 20, 64, .28), 0 6px 14px rgba(75, 63, 142, .3); }
-  #install .note-go:active { background: #3D3277; }
+  #install .note-go:active, #install .note-how:active { background: #3D3277; }
   #install :focus-visible { outline: 3px solid #4B3F8E; outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { #install.show { animation: note-fade .3s both; } }
+  #install.slim.show { grid-template-columns: 26px 1fr auto; grid-template-areas: "ico t acts"; align-items: center; column-gap: 8px;
+    padding: 3px 3px 3px 9px; border-radius: 21px; }
+  #install.slim .note-ico { width: 26px; height: 26px; margin-top: 0; }
+  #install.slim .note-t { padding-top: 0; font-size: 13.5px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #install.slim .note-acts { margin-left: 0; }
+  #install.slim button { position: relative; min-height: 32px; padding: 0 14px; font-size: 14px; border-radius: 16px; }
+  #install.slim button::after { content: ""; position: absolute; inset: -6px -2px; }
+  @media (prefers-reduced-motion: reduce) { #install.show, #install.under.show { animation: note-fade .3s both; } }
   @keyframes note-fade { from { opacity: 0; } }
 </style>
 <style>
@@ -176,6 +185,7 @@
 </dialog>
 <script>
 window.bubbleApk = {"v": "263530944", "url": "https://github.com/notan-engineer/bubble-life/releases/latest/download/BubbleLife.apk", "mb": 68};
+window.bubbleSignals = true;
 window.bubbleReveal = show => {
   let shown = false, watch = null, cap = 0;
   const go = () => { if (shown) return; shown = true; if (watch) watch.disconnect(); clearTimeout(cap); show(); };
@@ -197,24 +207,53 @@ window.bubbleBeforeStart = () => {
   let held = !!(apk && box && box.showModal && android && !standalone && closedFor !== apk.v);
   const SHARE = '<svg class="note-share" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8.5M5.2 4.2 8 1.5l2.8 2.7M5.6 6.6H4.3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h7.4a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1h-1.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const forget = () => { seen = true; if (hint) hint.classList.remove("show"); try { localStorage.setItem("bubble-install-note", "1"); } catch (e) {} };
-  const show = () => {
-    if (!hint || held || !window.unityInstance || standalone || seen || touched || (android && ranBefore !== true) || !(ios || android)) return;
+  let screen = window.bubbleScreen || null;
+  const onTitle = () => !window.bubbleSignals || (!!screen && screen.kind === "title" && screen.bar > 0);
+  const place = () => {
+    if (!hint) return;
+    const under = !!screen && screen.kind === "title" && screen.bar > 0;
+    hint.classList.toggle("under", under);
+    if (!under) { hint.style.top = ""; return; }
+    const c = document.getElementById("unity-canvas"), r = c ? c.getBoundingClientRect() : { top: 0, height: innerHeight };
+    hint.style.top = Math.round(r.top + screen.bar * r.height + 4) + "px";
+  };
+  let howOpen = false;
+  const fill = () => {
+    const go = !!offer && !ios, slim = !!window.bubbleSignals && !howOpen;
+    const ico = n => '<img class="note-ico" src="loading_bubble.webp" alt="" width="' + n + '" height="' + n + '" draggable="false">';
     const how = ios ? 'Tap <b>Share</b>' + SHARE + ' (under <b>•••</b> on newer iPhones), then <b>Add to Home Screen</b>.'
-      : offer ? "Full screen, and it works offline."
+      : go ? "Full screen, and it works offline."
       : "Tap <b>⋮</b> in Chrome, then <b>Add to Home screen</b>.";
-    hint.innerHTML = '<img class="note-ico" src="loading_bubble.webp" alt="" width="36" height="36" draggable="false">'
-      + '<p class="note-t">Keep Bubble Life on your phone</p><p class="note-d">' + how + '</p><div class="note-acts">'
-      + (offer && !ios ? '<button type="button" class="note-later">Not now</button><button type="button" class="note-go">Install</button>'
-        : '<button type="button" class="note-later">Got it</button>') + '</div>';
-    hint.classList.toggle("offer", !!offer && !ios);
+    hint.innerHTML = slim
+      ? ico(26) + '<p class="note-t">Keep Bubble Life on your phone</p><div class="note-acts">'
+        + (go ? '<button type="button" class="note-go">Install</button>' : '<button type="button" class="note-how" aria-expanded="false">How?</button>') + '</div>'
+      : ico(36) + '<p class="note-t">Keep Bubble Life on your phone</p><p class="note-d">' + how + '</p><div class="note-acts">'
+        + (go ? '<button type="button" class="note-later">Not now</button><button type="button" class="note-go">Install</button>'
+          : '<button type="button" class="note-later">Got it</button>') + '</div>';
+    hint.classList.toggle("offer", go);
+    hint.classList.toggle("slim", slim);
+  };
+  const show = () => {
+    if (!hint || held || !window.unityInstance || standalone || seen || touched || (android && ranBefore !== true) || !(ios || android)
+        || !onTitle()) return;
+    fill();
+    place();
     hint.classList.add("show");
   };
   window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); offer = e; show(); });
+  window.addEventListener("bubble-screen", e => {
+    screen = e.detail;
+    if (!hint) return;
+    if (!onTitle()) { hint.classList.remove("show"); return; }
+    if (hint.classList.contains("show")) place(); else setTimeout(show, 700);
+  });
+  window.addEventListener("resize", place);
   window.addEventListener("appinstalled", forget);
   if (hint) {
     hint.addEventListener("click", e => {
       const b = e.target.closest("button");
       if (!b) return;
+      if (b.classList.contains("note-how")) { howOpen = true; fill(); return; }
       if (offer && b.classList.contains("note-go")) {
         const o = offer; offer = null;
         hint.classList.remove("show");
@@ -227,6 +266,7 @@ window.bubbleBeforeStart = () => {
     const load = document.getElementById("load");
     const away = e => {
       if (hint.contains(e.target) || (box && box.contains(e.target))) return;
+      if (window.bubbleSignals && !hint.classList.contains("show")) return;
       touched = true; hint.classList.remove("show");
     };
     window.addEventListener("pointerdown", away, true);
