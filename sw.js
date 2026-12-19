@@ -1,7 +1,7 @@
-const VERSION = "e34b08885b89";
+const VERSION = "25daa28567a5";
 const CACHE = "bubble-life-" + VERSION;
 const SCOPE = self.registration.scope;
-const SHELL = ["./", "Build/WebGL.loader.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "favicon-32.png", "favicon-48.png", "icon-maskable-512.png", "loading_bubble.webp"];
+const SHELL = ["./", "Build/WebGL.loader.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "favicon-32.png", "favicon-48.png", "icon-maskable-512.png", "loading_bubble.webp", "download_night.png", "fonts/Nunito-SemiBold.ttf", "fonts/Nunito-ExtraBold.ttf"];
 
 self.addEventListener("install", e => e.waitUntil(
   caches.open(CACHE)
@@ -18,7 +18,7 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET" || !req.url.startsWith(SCOPE)) return;
   const path = new URL(req.url).pathname;
-  if (path.includes("/Build/") || /\.(png|webp|webmanifest)$/.test(path)) {
+  if (path.includes("/Build/") || /\.(png|webp|webmanifest|ttf)$/.test(path)) {
     e.respondWith(caches.open(CACHE).then(store => store.match(req).then(hit => hit ||
       fetch(req, { cache: "no-cache" }).then(r => { if (r.ok) store.put(req, r.clone()); return r; }))));
   } else if (req.mode === "navigate") {

@@ -51,15 +51,16 @@
 <style>
   @font-face { font-family: "Bubble Nunito"; src: url("fonts/Nunito-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
   @font-face { font-family: "Bubble Nunito"; src: url("fonts/Nunito-ExtraBold.ttf") format("truetype"); font-weight: 800; font-display: swap; }
-  #install { display: none; position: absolute; z-index: 5; top: 36%; left: 10px; right: 10px; transform: translateY(-50%);
+  #install { display: none; position: absolute; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 10px; right: 10px;
     max-width: 380px; margin: 0 auto; box-sizing: border-box; padding: 8px 8px 8px 10px; border-radius: 20px;
     border: 1px solid rgba(255, 255, 255, .85); background: rgba(255, 251, 246, .92);
     -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
     box-shadow: 0 10px 28px rgba(30, 25, 60, .22); color: #2A2550; font: 600 13.5px/1.3 "Bubble Nunito", "Nunito", system-ui, sans-serif;
-    -webkit-tap-highlight-color: transparent; }
+    -webkit-tap-highlight-color: transparent; pointer-events: none; }
+  #install button { pointer-events: auto; }
   #install.show { display: grid; grid-template-columns: 36px 1fr auto; grid-template-areas: "ico t t" "ico d acts"; column-gap: 10px;
     animation: note-in .45s cubic-bezier(.2, .9, .3, 1.1) both; }
-  @keyframes note-in { from { opacity: 0; translate: 0 10px; } }
+  @keyframes note-in { from { opacity: 0; translate: 0 -10px; } }
   #install .note-ico { grid-area: ico; width: 36px; height: 36px; margin-top: 3px; user-select: none; -webkit-user-drag: none; }
   #install p { margin: 0; }
   #install .note-t { grid-area: t; padding-top: 2px; font-size: 15px; font-weight: 800; line-height: 1.3; color: #2A2550; }
@@ -76,7 +77,6 @@
     box-shadow: inset 0 2px 0 rgba(255, 255, 255, .16), inset 0 -3px 0 rgba(26, 20, 64, .28), 0 6px 14px rgba(75, 63, 142, .3); }
   #install .note-go:active { background: #3D3277; }
   #install :focus-visible { outline: 3px solid #4B3F8E; outline-offset: 2px; }
-  @media (max-height: 700px) { #install { top: 34.5%; } }
   @media (prefers-reduced-motion: reduce) { #install.show { animation: note-fade .3s both; } }
   @keyframes note-fade { from { opacity: 0; } }
 </style>
@@ -156,14 +156,14 @@
       <h2 id="apk-t1" tabindex="-1" autofocus>Hello, early bird</h2>
       <p id="apk-d1">You're one of the very first to try Bubble Life. Thank you for being here! On Android, the app itself is yours, straight from here, before it's even in the store.</p>
       <a class="apk-get" href="https://github.com/notan-engineer/bubble-life/releases/latest/download/BubbleLife.apk" download="BubbleLife.apk"><img class="apk-ico" src="download_night.png" alt="" width="28" height="28" draggable="false"><span>Get the Android app</span></a>
-      <p class="apk-note" aria-live="polite">About 65 MB, so Wi-Fi is kindest.</p>
+      <p class="apk-note" aria-live="polite">About 68 MB, so Wi-Fi is kindest.</p>
       <button type="button" class="apk-later">Try the web version instead</button>
     </section>
     <section class="apk-how" hidden>
       <h2 id="apk-t2" tabindex="-1">On its way!</h2>
       <p id="apk-d2">Three small steps while it downloads:</p>
       <ol>
-        <li>Chrome may warn that the file could be harmful. It says that about every app from outside the store, so tap <b>Download anyway</b>.</li>
+        <li>If Chrome says <b>File might be harmful</b>, that's just its usual note for apps from outside the store. Tap <b>Download anyway</b>.</li>
         <li>When it's done, open your <b>Files</b> app, go to <b>Downloads</b> and tap <b>BubbleLife.apk</b>.</li>
         <li>Android asks once to allow apps from this source. Turn it on, come back and tap <b>Install</b>.</li>
       </ol>
@@ -175,7 +175,15 @@
   </div>
 </dialog>
 <script>
-window.bubbleApk = {"v": "26121821", "url": "https://github.com/notan-engineer/bubble-life/releases/latest/download/BubbleLife.apk", "mb": 65};
+window.bubbleApk = {"v": "263530944", "url": "https://github.com/notan-engineer/bubble-life/releases/latest/download/BubbleLife.apk", "mb": 68};
+window.bubbleReveal = show => {
+  let shown = false, watch = null, cap = 0;
+  const go = () => { if (shown) return; shown = true; if (watch) watch.disconnect(); clearTimeout(cap); show(); };
+  if (document.getElementById("bubble-safe")) return go();
+  watch = new MutationObserver(() => { if (document.getElementById("bubble-safe")) go(); });
+  watch.observe(document.body, { childList: true });
+  cap = setTimeout(go, 10000);
+};
 window.bubbleBeforeStart = () => {
   const standalone = navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
   const hint = document.getElementById("install");
@@ -183,13 +191,14 @@ window.bubbleBeforeStart = () => {
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const android = /Android/.test(ua);
   const apk = window.bubbleApk, box = document.getElementById("apk");
-  let seen = false, touched = false, offer = null, closedFor = null;
+  let seen = false, touched = false, offer = null, closedFor = null, ranBefore = null;
+  try { indexedDB.databases().then(l => { ranBefore = l.some(d => d.name === "/idbfs"); show(); }, () => { ranBefore = true; show(); }); } catch (e) { ranBefore = true; }
   try { seen = localStorage.getItem("bubble-install-note") === "1"; closedFor = localStorage.getItem("bubble-apk-offer"); } catch (e) {}
   let held = !!(apk && box && box.showModal && android && !standalone && closedFor !== apk.v);
   const SHARE = '<svg class="note-share" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v8.5M5.2 4.2 8 1.5l2.8 2.7M5.6 6.6H4.3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h7.4a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1h-1.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const forget = () => { seen = true; if (hint) hint.classList.remove("show"); try { localStorage.setItem("bubble-install-note", "1"); } catch (e) {} };
   const show = () => {
-    if (!hint || held || !window.unityInstance || standalone || seen || touched || !(ios || android)) return;
+    if (!hint || held || !window.unityInstance || standalone || seen || touched || (android && ranBefore !== true) || !(ios || android)) return;
     const how = ios ? 'Tap <b>Share</b>' + SHARE + ' (under <b>•••</b> on newer iPhones), then <b>Add to Home Screen</b>.'
       : offer ? "Full screen, and it works offline."
       : "Tap <b>⋮</b> in Chrome, then <b>Add to Home screen</b>.";
@@ -236,7 +245,11 @@ window.bubbleBeforeStart = () => {
       box.classList.remove("in");
       setTimeout(() => box.close(), still ? 0 : 320);
     };
+    const ours = () => !!(history.state && history.state.bubbleApk);
+    const back = () => end();
     box.addEventListener("close", () => {
+      removeEventListener("popstate", back);
+      if (ours()) history.back();
       try { localStorage.setItem("bubble-apk-offer", apk.v); } catch (e) {}
       done(got);
     }, { once: true });
@@ -269,6 +282,7 @@ window.bubbleBeforeStart = () => {
       }, 150);
     });
     box.showModal();
+    try { if (!ours()) history.pushState({ bubbleApk: 1 }, ""); addEventListener("popstate", back); } catch (e) {}
     requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add("in")));
   });
   const opened = () => held && appWindow().then(got => { held = got; show(); }, () => {
@@ -279,7 +293,8 @@ window.bubbleBeforeStart = () => {
   show();
   if (!("serviceWorker" in navigator)) return Promise.resolve().then(opened);
   const sw = navigator.serviceWorker, t0 = Date.now();
-  let taking = false;
+  let taking = false, again = false;
+  try { again = sessionStorage.getItem("bubble-take-over") === "1"; sessionStorage.removeItem("bubble-take-over"); } catch (e) {}
   const wait = new Promise(done => setTimeout(done, 4000)).then(() => taking && new Promise(done => setTimeout(done, 3000)));
   const ready = sw.register("sw.js", { scope: "./" }).then(reg => {
     const takeOver = w => {
@@ -300,7 +315,12 @@ window.bubbleBeforeStart = () => {
     }, () => {});
     return new Promise(done => sw.addEventListener("controllerchange", done, { once: true }));
   }).catch(() => {});
-  return Promise.race([ready, wait]).then(opened);
+  return Promise.race([ready, wait]).then(() => {
+    if (!taking || again || window.bubbleStarted) return opened();
+    try { sessionStorage.setItem("bubble-take-over", "1"); } catch (e) {}
+    location.reload();
+    return new Promise(() => {});
+  });
 };
 </script>
 <script src="Build/WebGL.loader.js"></script>
@@ -322,7 +342,7 @@ window.bubbleBeforeStart = () => {
   const start = () => {
     window.bubbleStarted = true;
     createUnityInstance(canvas, config, p => { fill.style.width = Math.round(p * 100) + "%"; })
-      .then(u => { window.unityInstance = u; load.classList.add("done"); canvas.focus(); })
+      .then(u => { window.unityInstance = u; (window.bubbleReveal || (f => f()))(() => load.classList.add("done")); canvas.focus(); })
       .catch(e => { msg.textContent = "This browser could not start the game: " + e; });
   };
   (window.bubbleBeforeStart ? window.bubbleBeforeStart() : Promise.resolve()).then(start, start);
